@@ -35,64 +35,95 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($imagePath) @unlink(__DIR__ . '/' . $imagePath);
 }
 
-$pageTitle = 'Report an Issue';
-$useMap = true;
+$pageTitle   = 'Report an Issue';
+$useMap      = true;
 $pageScripts = ['assets/js/report.js'];
 include __DIR__ . '/includes/header.php';
 ?>
-<div class="row justify-content-center">
-  <div class="col-lg-9">
-    <div class="card shadow-sm border-0">
-      <div class="card-body p-4">
-        <h3 class="mb-3"><i class="bi bi-megaphone"></i> Report a civic issue</h3>
-        <?php foreach ($errors as $er): ?><div class="alert alert-danger py-2"><?= e($er) ?></div><?php endforeach; ?>
+<div class="mb-4">
+  <h1 class="h3 fw-bold mb-1">Report an issue</h1>
+  <p class="text-muted mb-0">Give authorities the details they need to act quickly.</p>
+</div>
 
-        <form method="post" enctype="multipart/form-data" novalidate id="reportForm">
-          <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
-          <input type="hidden" name="latitude"  id="latitude"  value="<?= e($old['latitude']) ?>">
-          <input type="hidden" name="longitude" id="longitude" value="<?= e($old['longitude']) ?>">
+<?php foreach ($errors as $er): ?><div class="alert alert-danger py-2"><i class="bi bi-exclamation-circle"></i> <?= e($er) ?></div><?php endforeach; ?>
 
-          <div class="row g-3">
-            <div class="col-md-8">
-              <label class="form-label">Title</label>
-              <input type="text" name="title" class="form-control" maxlength="150" value="<?= e($old['title']) ?>" placeholder="e.g. Deep pothole near bus stop" required>
-            </div>
-            <div class="col-md-4">
-              <label class="form-label">Category</label>
-              <select name="category" class="form-select" required>
-                <option value="">Choose...</option>
-                <?php foreach (CATEGORIES as $c): ?>
-                  <option value="<?= e($c) ?>" <?= $old['category'] === $c ? 'selected' : '' ?>><?= e($c) ?></option>
-                <?php endforeach; ?>
-              </select>
-            </div>
-            <div class="col-12">
-              <label class="form-label">Description</label>
-              <textarea name="description" id="description" rows="4" class="form-control" maxlength="2000" required><?= e($old['description']) ?></textarea>
-              <div class="form-text text-end"><span id="descCount">0</span>/2000</div>
-            </div>
-            <div class="col-12">
-              <label class="form-label">Photo <span class="text-muted">(optional, JPG/PNG/WEBP, max 2MB)</span></label>
-              <input type="file" name="image" id="image" class="form-control" accept="image/jpeg,image/png,image/webp">
-              <img id="imgPreview" class="d-none img-thumbnail mt-2" alt="Preview">
-            </div>
-            <div class="col-12">
-              <div class="d-flex justify-content-between align-items-center mb-2">
-                <label class="form-label mb-0">Location <span class="text-muted">(click the map to drop a pin)</span></label>
-                <button type="button" id="locateMe" class="btn btn-sm btn-outline-secondary"><i class="bi bi-crosshair"></i> Use my location</button>
-              </div>
-              <div id="pickMap" data-lat="<?= e((string)MAP_CENTER[0]) ?>" data-lng="<?= e((string)MAP_CENTER[1]) ?>"></div>
-              <div class="form-text" id="coordText">No pin placed yet.</div>
-            </div>
-            <div class="col-12">
-              <button class="btn btn-primary px-4" id="submitBtn"><i class="bi bi-send"></i> Submit report</button>
-              <a href="index.php" class="btn btn-link">Cancel</a>
-            </div>
+<form method="post" enctype="multipart/form-data" novalidate id="reportForm">
+  <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+  <input type="hidden" name="latitude"  id="latitude"  value="<?= e($old['latitude']) ?>">
+  <input type="hidden" name="longitude" id="longitude" value="<?= e($old['longitude']) ?>">
+
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="card mb-4"><div class="card-body p-4">
+        <div class="section-title"><span class="step-num">1</span> Issue details</div>
+        <div class="row g-3">
+          <div class="col-md-8">
+            <label class="form-label" for="title">Title</label>
+            <input type="text" name="title" id="title" class="form-control" maxlength="150" value="<?= e($old['title']) ?>" placeholder="e.g. Deep pothole near the bus stop" required>
           </div>
-        </form>
+          <div class="col-md-4">
+            <label class="form-label" for="category">Category</label>
+            <select name="category" id="category" class="form-select" required>
+              <option value="">Select...</option>
+              <?php foreach (CATEGORIES as $c): ?>
+                <option value="<?= e($c) ?>" <?= $old['category'] === $c ? 'selected' : '' ?>><?= e($c) ?></option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="description">Description</label>
+            <textarea name="description" id="description" rows="4" class="form-control" maxlength="2000" placeholder="What is the problem, and how long has it been there?" required><?= e($old['description']) ?></textarea>
+            <div class="form-text text-end"><span id="descCount">0</span>/2000</div>
+          </div>
+        </div>
+      </div></div>
+
+      <div class="card mb-4"><div class="card-body p-4">
+        <div class="section-title"><span class="step-num">2</span> Photo <span class="text-muted fw-normal">(optional)</span></div>
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload a photo">
+          <i class="bi bi-cloud-arrow-up"></i>
+          <div class="fw-medium mt-1">Drag a photo here or <span class="text-primary">browse</span></div>
+          <div class="small text-muted">JPG, PNG or WEBP, up to 2MB</div>
+          <input type="file" name="image" id="image" class="d-none" accept="image/jpeg,image/png,image/webp">
+        </div>
+        <div id="fileInfo" class="d-none d-flex align-items-center gap-3 border rounded p-2 mt-3">
+          <img id="imgPreview" class="thumb" alt="Selected photo">
+          <div class="flex-grow-1 small" style="min-width:0">
+            <div id="fileName" class="fw-medium text-truncate"></div>
+            <div id="fileSize" class="text-muted"></div>
+          </div>
+          <button type="button" class="btn btn-sm btn-outline-secondary" id="fileRemove">Remove</button>
+        </div>
+      </div></div>
+
+      <div class="card mb-4"><div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div class="section-title mb-0"><span class="step-num">3</span> Location</div>
+          <button type="button" id="locateMe" class="btn btn-sm btn-outline-secondary"><i class="bi bi-crosshair"></i> Use my location</button>
+        </div>
+        <p class="small text-muted">Click the map to drop a pin. You can drag the pin to fine tune it.</p>
+        <div id="pickMap" data-lat="<?= e((string)MAP_CENTER[0]) ?>" data-lng="<?= e((string)MAP_CENTER[1]) ?>"></div>
+        <div class="form-text mt-2" id="coordText">No pin placed yet.</div>
+      </div></div>
+
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary px-4" id="submitBtn"><i class="bi bi-send"></i> Submit report</button>
+        <a href="index.php" class="btn btn-outline-secondary">Cancel</a>
       </div>
     </div>
+
+    <div class="col-lg-4">
+      <div class="card tips-card"><div class="card-body p-4">
+        <div class="fw-semibold mb-3"><i class="bi bi-lightbulb"></i> Tips for a good report</div>
+        <ul class="list-unstyled small mb-0 tips">
+          <li><i class="bi bi-check2"></i> Pin the exact spot, not just the street</li>
+          <li><i class="bi bi-check2"></i> Add a clear photo taken in good light</li>
+          <li><i class="bi bi-check2"></i> Say what is wrong and how long it has been there</li>
+          <li><i class="bi bi-check2"></i> Report one issue at a time</li>
+        </ul>
+      </div></div>
+    </div>
   </div>
-</div>
+</form>
 
 <?php include __DIR__ . '/includes/footer.php'; ?>

@@ -53,109 +53,135 @@ $pageScripts = ['assets/js/admin.js'];
 include __DIR__ . '/includes/header.php';
 
 $cards = [
-    ['Total',       $stats['total'],    'bi-collection',     'primary'],
-    ['Pending',     $stats['pending'],  'bi-hourglass-split', 'warning'],
-    ['In Progress', $stats['progress'], 'bi-tools',          'info'],
-    ['Resolved',    $stats['resolved'], 'bi-check2-circle',  'success'],
+    ['Total',       $stats['total'],    'bi-collection',      'primary', ''],
+    ['Pending',     $stats['pending'],  'bi-hourglass-split', 'warning', 'Pending'],
+    ['In progress', $stats['progress'], 'bi-tools',           'info',    'In Progress'],
+    ['Resolved',    $stats['resolved'], 'bi-check2-circle',   'success', 'Resolved'],
 ];
+$segClass = ['Pending' => 'seg-pending', 'In Progress' => 'seg-progress', 'Resolved' => 'seg-resolved'];
 ?>
-<h3 class="mb-3"><i class="bi bi-speedometer2"></i> Admin dashboard</h3>
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Admin dashboard</h1>
+    <p class="text-muted mb-0">Review reports and keep citizens updated on progress.</p>
+  </div>
+  <a href="index.php" class="btn btn-outline-secondary"><i class="bi bi-eye"></i> View public feed</a>
+</div>
 
 <div class="row g-3 mb-4">
-  <?php foreach ($cards as [$label, $num, $icon, $color]): ?>
+  <?php foreach ($cards as [$label, $num, $icon, $color, $filter]): ?>
     <div class="col-6 col-lg-3">
-      <div class="card stat-card shadow-sm text-bg-<?= $color ?>">
+      <div class="card stat-card text-bg-<?= e($color) ?>" data-filter="<?= e($filter) ?>" role="button" tabindex="0" title="Filter by <?= e($label) ?>">
         <div class="card-body d-flex justify-content-between align-items-center">
-          <div><div class="small text-uppercase opacity-75"><?= e($label) ?></div><div class="display-6" data-count="<?= (int)$num ?>"><?= (int)$num ?></div></div>
-          <i class="bi <?= e($icon) ?> fs-1 opacity-50"></i>
+          <div><div class="small text-uppercase text-muted fw-semibold"><?= e($label) ?></div><div class="display-6" data-count="<?= (int)$num ?>"><?= (int)$num ?></div></div>
+          <i class="bi <?= e($icon) ?> fs-1"></i>
         </div>
       </div>
     </div>
   <?php endforeach; ?>
 </div>
 
-<div class="row g-2 mb-3 align-items-center">
-  <div class="col-md-5">
-    <div class="input-group">
-      <span class="input-group-text"><i class="bi bi-search"></i></span>
-      <input id="aq" class="form-control" placeholder="Search title, category or reporter...">
+<div class="card mb-4">
+  <div class="card-body py-3">
+    <div class="row g-2 align-items-center">
+      <div class="col-md-5">
+        <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-search"></i></span>
+          <input id="aq" class="form-control" placeholder="Search by title, category or reporter">
+        </div>
+      </div>
+      <div class="col-md-7 d-flex flex-wrap gap-2 justify-content-md-end" id="pills">
+        <button type="button" class="btn btn-sm btn-primary" data-f="">All</button>
+        <?php foreach (STATUSES as $s): ?><button type="button" class="btn btn-sm btn-outline-secondary" data-f="<?= e($s) ?>"><?= e($s) ?></button><?php endforeach; ?>
+      </div>
     </div>
-  </div>
-  <div class="col-md-7 d-flex flex-wrap gap-2" id="pills">
-    <button type="button" class="btn btn-sm btn-primary" data-f="">All</button>
-    <?php foreach (STATUSES as $s): ?><button type="button" class="btn btn-sm btn-outline-secondary" data-f="<?= e($s) ?>"><?= e($s) ?></button><?php endforeach; ?>
   </div>
 </div>
 
-<div class="card border-0 shadow-sm">
+<div class="card">
   <div class="table-responsive">
-    <table class="table align-middle mb-0">
+    <table class="table table-hover align-middle mb-0">
       <thead class="table-light">
-        <tr><th>#</th><th>Issue</th><th>Reporter</th><th>Status</th><th><i class="bi bi-hand-thumbs-up"></i></th><th></th></tr>
+        <tr><th>#</th><th>Issue</th><th>Reporter</th><th>Status</th><th>Upvotes</th><th></th></tr>
       </thead>
       <tbody>
-      <?php if (!$issues): ?>
-        <tr><td colspan="6" class="text-center text-muted py-4">No issues reported yet.</td></tr>
-      <?php endif; ?>
       <?php foreach ($issues as $i): ?>
-        <tr class="issue-row" data-status="<?= e($i['status']) ?>" data-search="<?= e(mb_strtolower($i['title'] . ' ' . $i['category'] . ' ' . $i['author'])) ?>">
-          <td><?= (int)$i['id'] ?></td>
+        <tr class="issue-row"
+            data-id="<?= (int)$i['id'] ?>"
+            data-status="<?= e($i['status']) ?>"
+            data-search="<?= e(mb_strtolower($i['title'] . ' ' . $i['category'] . ' ' . $i['author'])) ?>"
+            data-title="<?= e($i['title']) ?>"
+            data-desc="<?= e($i['description']) ?>"
+            data-note="<?= e((string)$i['admin_note']) ?>"
+            data-img="<?= e((string)$i['image_path']) ?>"
+            data-after="<?= e((string)$i['resolved_image']) ?>"
+            data-lat="<?= e((string)$i['latitude']) ?>"
+            data-lng="<?= e((string)$i['longitude']) ?>">
+          <td class="text-muted">#<?= (int)$i['id'] ?></td>
           <td>
             <div class="d-flex align-items-center gap-2">
               <?php if ($i['image_path']): ?><img src="<?= e($i['image_path']) ?>" class="thumb" alt=""><?php endif; ?>
               <div>
                 <div class="fw-semibold"><?= e($i['title']) ?></div>
-                <small class="text-muted"><?= e($i['category']) ?> &middot;
-                  <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=<?= e((string)$i['latitude']) ?>&amp;mlon=<?= e((string)$i['longitude']) ?>#map=17/<?= e((string)$i['latitude']) ?>/<?= e((string)$i['longitude']) ?>">view location</a>
-                </small>
+                <small class="text-muted"><?= e($i['category']) ?></small>
               </div>
             </div>
           </td>
           <td><?= e($i['author']) ?><br><small class="text-muted"><?= e(date('d M Y', strtotime($i['created_at']))) ?></small></td>
           <td><span class="badge bg-<?= status_class($i['status']) ?>"><?= e($i['status']) ?></span></td>
-          <td><?= (int)$i['upvote_count'] ?></td>
-          <td class="text-end">
-            <button class="btn btn-sm btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#manage<?= (int)$i['id'] ?>">Manage</button>
-          </td>
-        </tr>
-        <tr class="manage-row">
-          <td colspan="6" class="p-0 border-0">
-            <div class="collapse" id="manage<?= (int)$i['id'] ?>">
-              <form method="post" enctype="multipart/form-data" class="bg-body-tertiary p-3 border-bottom">
-                <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
-                <input type="hidden" name="issue_id" value="<?= (int)$i['id'] ?>">
-                <p class="small text-muted mb-3"><?= e($i['description']) ?></p>
-                <div class="row g-3">
-                  <div class="col-md-3">
-                    <label class="form-label">Status</label>
-                    <select name="status" class="form-select">
-                      <?php foreach (STATUSES as $s): ?>
-                        <option value="<?= e($s) ?>" <?= $i['status'] === $s ? 'selected' : '' ?>><?= e($s) ?></option>
-                      <?php endforeach; ?>
-                    </select>
-                  </div>
-                  <div class="col-md-5">
-                    <label class="form-label">Resolution note</label>
-                    <textarea name="admin_note" rows="2" maxlength="1000" class="form-control" placeholder="What was done?"><?= e($i['admin_note']) ?></textarea>
-                  </div>
-                  <div class="col-md-4">
-                    <label class="form-label">&ldquo;After&rdquo; photo <span class="text-muted">(optional)</span></label>
-                    <input type="file" name="resolved_image" class="form-control" accept="image/jpeg,image/png,image/webp">
-                    <?php if ($i['resolved_image']): ?>
-                      <a class="small" target="_blank" href="<?= e($i['resolved_image']) ?>">current after photo</a>
-                    <?php endif; ?>
-                  </div>
-                  <div class="col-12"><button class="btn btn-success btn-sm"><i class="bi bi-save"></i> Save changes</button></div>
-                </div>
-              </form>
-            </div>
-          </td>
+          <td><i class="bi bi-hand-thumbs-up text-muted"></i> <?= (int)$i['upvote_count'] ?></td>
+          <td class="text-end"><button type="button" class="btn btn-sm btn-outline-primary manage-btn">Manage</button></td>
         </tr>
       <?php endforeach; ?>
       </tbody>
     </table>
-    <div id="aEmpty" class="text-center text-muted py-4 d-none">No matching issues.</div>
+    <div id="aEmpty" class="text-center text-muted py-5 <?= $issues ? 'd-none' : '' ?>">
+      <i class="bi bi-inbox fs-1"></i>
+      <div class="mt-2"><?= $issues ? 'No matching issues.' : 'No issues reported yet.' ?></div>
+    </div>
   </div>
+</div>
+
+<!-- Manage drawer (filled by admin.js) -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="manageDrawer" style="--bs-offcanvas-width: 460px">
+  <div class="offcanvas-header border-bottom">
+    <div>
+      <div class="small text-muted" id="dId"></div>
+      <h5 class="offcanvas-title" id="dTitle"></h5>
+    </div>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+  </div>
+  <form method="post" enctype="multipart/form-data" id="manageForm" data-loading class="d-flex flex-column flex-grow-1" style="min-height:0">
+    <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+    <input type="hidden" name="issue_id" id="dIssueId" value="">
+    <div class="offcanvas-body">
+      <div id="dBadges" class="d-flex gap-2 mb-3"></div>
+      <img id="dImg" class="img-fluid rounded mb-3 d-none" alt="Reported photo">
+      <p class="small text-muted" id="dDesc" style="white-space:pre-wrap"></p>
+      <a id="dMap" href="#" target="_blank" rel="noopener" class="small"><i class="bi bi-geo-alt"></i> View location on map</a>
+      <hr>
+
+      <label class="form-label fw-semibold">Status</label>
+      <div class="btn-group w-100 mb-3 seg" role="group">
+        <?php foreach (STATUSES as $k => $s): ?>
+          <input type="radio" class="btn-check" name="status" id="st<?= $k ?>" value="<?= e($s) ?>" autocomplete="off">
+          <label class="btn btn-outline-secondary <?= e($segClass[$s]) ?>" for="st<?= $k ?>"><?= e($s) ?></label>
+        <?php endforeach; ?>
+      </div>
+
+      <label class="form-label fw-semibold" for="dNote">Resolution note</label>
+      <textarea name="admin_note" id="dNote" rows="3" maxlength="1000" class="form-control" placeholder="What was done? Citizens will see this on the issue."></textarea>
+      <div class="form-text text-warning-emphasis d-none" id="dHint"><i class="bi bi-info-circle"></i> Add a note so citizens know what was done.</div>
+
+      <label class="form-label fw-semibold mt-3" for="dAfter">&ldquo;After&rdquo; photo <span class="text-muted fw-normal">(optional)</span></label>
+      <input type="file" name="resolved_image" id="dAfter" class="form-control" accept="image/jpeg,image/png,image/webp">
+      <div id="dAfterCur" class="mt-2 d-none"><img src="" alt="Current after photo" class="thumb me-2"><small class="text-muted">Current photo (upload to replace)</small></div>
+    </div>
+    <div class="border-top p-3 d-flex gap-2">
+      <button type="submit" class="btn btn-primary flex-grow-1">Save changes</button>
+      <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="offcanvas">Cancel</button>
+    </div>
+  </form>
 </div>
 
 <?php include __DIR__ . '/includes/footer.php'; ?>

@@ -25,23 +25,46 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$pageTitle = 'Login';
+$pageTitle   = 'Login';
+$pageScripts = ['assets/js/auth.js'];
 include __DIR__ . '/includes/header.php';
 ?>
-<div class="card auth-card shadow">
-  <div class="card-body p-4">
-    <h3 class="mb-1">Welcome back</h3>
-    <p class="text-muted">Login to report and track issues.</p>
-    <?php if ($error): ?><div class="alert alert-danger py-2"><?= e($error) ?></div><?php endif; ?>
-    <form method="post">
-      <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
-      <div class="mb-3"><label class="form-label">Email</label>
-        <input type="email" name="email" class="form-control" value="<?= e($email) ?>" required autofocus></div>
-      <div class="mb-3"><label class="form-label">Password</label>
-        <input type="password" name="password" class="form-control" required></div>
-      <button class="btn btn-primary w-100">Login</button>
-    </form>
-    <p class="text-center mt-3 mb-0">New here? <a href="register.php">Create an account</a></p>
+<div class="auth-shell">
+  <div class="auth-grid">
+    <aside class="auth-side">
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-4"><span class="brand-mark" style="background:rgba(255,255,255,.12)"><i class="bi bi-geo-alt-fill"></i></span><span class="fw-semibold">Civic Tracker</span></div>
+        <h2 class="h3 fw-bold mb-3">Better neighbourhoods start with a report</h2>
+        <p class="hero-sub mb-4">Help your community get problems seen and fixed faster.</p>
+        <ul class="list-unstyled auth-points mb-0">
+          <li><i class="bi bi-pin-map"></i><span>Pin the exact location on a map</span></li>
+          <li><i class="bi bi-hand-thumbs-up"></i><span>Upvote the issues that matter most</span></li>
+          <li><i class="bi bi-check2-circle"></i><span>Follow each case until it is resolved</span></li>
+        </ul>
+      </div>
+      <small class="hero-sub">&copy; <?= date('Y') ?> Civic Tracker</small>
+    </aside>
+    <div class="auth-main">
+      <h1 class="h3 fw-bold mb-1">Sign in</h1>
+      <p class="text-muted mb-4">Welcome back. Enter your details to continue.</p>
+      <?php if ($error): ?><div class="alert alert-danger py-2"><i class="bi bi-exclamation-circle"></i> <?= e($error) ?></div><?php endif; ?>
+      <form method="post" data-loading>
+        <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+        <div class="mb-3">
+          <label class="form-label" for="email">Email address</label>
+          <input type="email" name="email" id="email" class="form-control" value="<?= e($email) ?>" autocomplete="username" required autofocus>
+        </div>
+        <div class="mb-4">
+          <label class="form-label" for="password">Password</label>
+          <div class="input-group">
+            <input type="password" name="password" id="password" class="form-control" autocomplete="current-password" required>
+            <button type="button" class="btn btn-outline-secondary" data-toggle-pw="password" title="Show or hide password"><i class="bi bi-eye"></i></button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary w-100 py-2">Sign in</button>
+      </form>
+      <p class="text-center text-muted mt-4 mb-0">New to Civic Tracker? <a href="register.php" class="fw-medium">Create an account</a></p>
+    </div>
   </div>
 </div>
 <?php include __DIR__ . '/includes/footer.php'; ?>

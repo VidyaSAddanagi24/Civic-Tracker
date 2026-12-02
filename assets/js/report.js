@@ -1,14 +1,14 @@
 (() => {
   'use strict';
-  const el    = document.getElementById('pickMap');
+  const el = document.getElementById('pickMap');
   const latIn = document.getElementById('latitude');
   const lngIn = document.getElementById('longitude');
-  const txt   = document.getElementById('coordText');
-  const form  = document.getElementById('reportForm');
+  const txt = document.getElementById('coordText');
+  const form = document.getElementById('reportForm');
 
   /* ---- map pin drop ---- */
   const hasPin = latIn.value !== '' && lngIn.value !== '';
-  const start  = hasPin ? [+latIn.value, +lngIn.value] : [+el.dataset.lat, +el.dataset.lng];
+  const start = hasPin ? [+latIn.value, +lngIn.value] : [+el.dataset.lat, +el.dataset.lng];
   const map = L.map(el).setView(start, hasPin ? 16 : 13);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'
@@ -34,26 +34,37 @@
     );
   });
 
-  /* ---- live image preview + client-side checks (server still re-validates) ---- */
+  /* ---- photo: drag and drop + preview + client-side checks (server still re-validates) ---- */
   const file = document.getElementById('image');
+  const zone = document.getElementById('dropzone');
+  const info = document.getElementById('fileInfo');
   const prev = document.getElementById('imgPreview');
-  file.addEventListener('change', () => {
-    const f = file.files[0];
-    if (!f) { prev.classList.add('d-none'); return; }
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(f.type)) {
-      toast('Only JPG, PNG or WEBP images are allowed.', 'danger'); file.value = ''; prev.classList.add('d-none'); return;
-    }
-    if (f.size > 2 * 1024 * 1024) {
-      toast('Image must be 2MB or smaller.', 'danger'); file.value = ''; prev.classList.add('d-none'); return;
-    }
+
+  function clearFile() { file.value = ''; info.classList.add('d-none'); }
+  function takeFile(f) {
+    if (!f) { clearFile(); return; }
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(f.type)) { toast('Only JPG, PNG or WEBP images are allowed.', 'danger'); clearFile(); return; }
+    if (f.size > 2 * 1024 * 1024) { toast('Image must be 2MB or smaller.', 'danger'); clearFile(); return; }
     prev.src = URL.createObjectURL(f);
-    prev.classList.remove('d-none');
+    document.getElementById('fileName').textContent = f.name;
+    document.getElementById('fileSize').textContent = (f.size / 1024).toFixed(0) + ' KB';
+    info.classList.remove('d-none');
+  }
+  zone.addEventListener('click', () => file.click());
+  zone.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); file.click(); } });
+  file.addEventListener('change', () => takeFile(file.files[0]));
+  ['dragenter', 'dragover'].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.add('drag'); }));
+  ['dragleave', 'drop'].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.remove('drag'); }));
+  zone.addEventListener('drop', e => {
+    const f = e.dataTransfer.files[0];
+    if (f) { try { file.files = e.dataTransfer.files; } catch (err) { } takeFile(f); }
   });
+  document.getElementById('fileRemove').addEventListener('click', clearFile);
 
   /* ---- char counter ---- */
   const desc = document.getElementById('description');
-  const cnt  = document.getElementById('descCount');
-  const upd  = () => cnt.textContent = desc.value.length;
+  const cnt = document.getElementById('descCount');
+  const upd = () => cnt.textContent = desc.value.length;
   desc.addEventListener('input', upd); upd();
 
   /* ---- submit: need a pin, then show a spinner and block double submits ---- */
