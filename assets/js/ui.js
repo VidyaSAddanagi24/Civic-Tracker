@@ -2,11 +2,11 @@
 (() => {
   'use strict';
   const root = document.documentElement;
-  const btn  = document.getElementById('themeToggle');
+  const btn = document.getElementById('themeToggle');
 
   function setTheme(t) {
     root.setAttribute('data-bs-theme', t);
-    try { localStorage.setItem('theme', t); } catch (e) {}
+    try { localStorage.setItem('theme', t); } catch (e) { }
     if (btn) btn.innerHTML = t === 'dark' ? '<i class="bi bi-sun"></i>' : '<i class="bi bi-moon-stars"></i>';
   }
   setTheme(root.getAttribute('data-bs-theme') || 'light');

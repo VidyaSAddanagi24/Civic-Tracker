@@ -39,7 +39,7 @@ $useMap    = $useMap ?? false;
       <ul class="navbar-nav align-items-md-center gap-md-2">
         <li class="nav-item my-1 my-md-0"><button id="themeToggle" class="btn btn-sm btn-outline-secondary" type="button" title="Toggle dark mode"></button></li>
         <?php if ($u): ?>
-          <li class="nav-item"><span class="navbar-text small"><i class="bi bi-person-circle"></i> <?= e($u['name']) ?></span></li>
+          <li class="nav-item"><a class="nav-link <?= $current === 'account.php' ? 'active' : '' ?>" href="account.php"><i class="bi bi-person-circle"></i> <?= e($u['name']) ?></a></li>
           <li class="nav-item"><a class="btn btn-sm btn-outline-secondary" href="logout.php">Logout</a></li>
         <?php else: ?>
           <li class="nav-item"><a class="nav-link" href="login.php">Login</a></li>

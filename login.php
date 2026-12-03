@@ -6,21 +6,33 @@ $error = '';
 $email = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $email = strtolower(trim($_POST['email'] ?? ''));
+    $email = mb_substr(strtolower(trim($_POST['email'] ?? '')), 0, 150);
     $pass  = $_POST['password'] ?? '';
 
     if (!csrf_ok($_POST['csrf'] ?? null)) {
         $error = 'Session expired, please try again.';
+    } elseif (login_blocked($email)) {
+        $error = 'Too many failed attempts. Please wait 15 minutes and try again.';
     } else {
         $stmt = db()->prepare('SELECT id, name, password, role FROM users WHERE email = ?');
         $stmt->execute([$email]);
         $row = $stmt->fetch();
 
-        if ($row && password_verify($pass, $row['password'])) {
+        // always run a hash check so timing does not reveal whether the email exists
+        $valid = password_verify($pass, $row['password'] ?? DUMMY_HASH);
+
+        if ($row && $valid) {
+            clear_failed_logins($email);
+            if (password_needs_rehash($row['password'], PASSWORD_DEFAULT)) {
+                db()->prepare('UPDATE users SET password = ? WHERE id = ?')
+                    ->execute([password_hash($pass, PASSWORD_DEFAULT), $row['id']]);
+            }
             session_regenerate_id(true);
             $_SESSION['user'] = ['id' => (int)$row['id'], 'name' => $row['name'], 'role' => $row['role']];
+            $_SESSION['last'] = time();
             redirect($row['role'] === 'admin' ? 'admin.php' : 'index.php');
         }
+        record_failed_login($email);
         $error = 'Invalid email or password.';
     }
 }
